@@ -1,0 +1,7 @@
+Name: api
+Host: 0.0.0.0
+Port: 8888
+
+# MySQL 数据库连接串
+# 你可以根据实际库名调整最后的 /lol_highlight
+DataSource: root:admin123@tcp(127.0.0.1:3306)/lol_highlight?charset=utf8mb4&parseTime=True&loc=Local

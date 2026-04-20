@@ -1,0 +1,1289 @@
+:root {
+  --lol-bg: #010a13;
+  --lol-bg-elevated: #091428;
+  --lol-bg-elevated-soft: #0b1630;
+  --lol-border: #1e282d;
+  --lol-gold: #c89b3c;
+  --lol-gold-soft: #a37b29;
+  --lol-blue: #0ac8b9;
+  --lol-text-main: #f0e6d2;
+  --lol-text-sub: #a09b8c;
+  --lol-danger: #c43c3c;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui,
+    -apple-system, "Microsoft YaHei", sans-serif;
+  background: radial-gradient(circle at top, #0a323c 0, #010a13 55%, #000 100%);
+  color: var(--lol-text-main);
+}
+
+.app-root {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 32px;
+  border-bottom: 1px solid rgba(200, 155, 60, 0.3);
+  background: linear-gradient(
+      90deg,
+      rgba(10, 200, 185, 0.08),
+      transparent 40%,
+      transparent 60%,
+      rgba(200, 155, 60, 0.12)
+    ),
+    linear-gradient(180deg, #091428, #010a13 60%);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-mark {
+  padding: 4px 10px;
+  border: 1px solid var(--lol-gold);
+  border-radius: 999px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--lol-gold);
+}
+
+.brand-title {
+  font-size: 18px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.nav-filters {
+  display: flex;
+  gap: 10px;
+}
+
+.nav-select {
+  background: linear-gradient(180deg, #0b1630, #050c18);
+  border-radius: 4px;
+  border: 1px solid rgba(160, 155, 140, 0.35);
+  color: var(--lol-text-main);
+  padding: 6px 12px;
+  font-size: 13px;
+  min-width: 120px;
+}
+
+.nav-select:focus {
+  outline: none;
+  border-color: var(--lol-gold);
+  box-shadow: 0 0 0 1px rgba(200, 155, 60, 0.4);
+}
+
+.app-main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.1fr);
+  gap: 18px;
+  padding: 18px 24px 24px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.map-section {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.detail-section {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.detail-layout {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 18px;
+  height: 100%;
+  position: relative;
+}
+
+.detail-layout--timeline-hidden {
+  grid-template-columns: 1fr;
+}
+
+.timeline-expand-btn {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 64px;
+  padding: 0;
+  border: 1px solid rgba(200, 155, 60, 0.4);
+  border-left: none;
+  border-radius: 0 8px 8px 0;
+  background: radial-gradient(circle at top, #1b2838 0, #050c18 70%);
+  color: var(--lol-text-main);
+  cursor: pointer;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  z-index: 10;
+}
+
+.timeline-expand-btn:hover {
+  border-color: var(--lol-gold);
+  box-shadow: 0 0 12px rgba(200, 155, 60, 0.5);
+  background: radial-gradient(circle at top, #2a3a4a 0, #0a1418 70%);
+}
+
+.map-card,
+.detail-card {
+  height: 100%;
+  background: radial-gradient(circle at top, #102133 0, #03070d 70%);
+  border-radius: 10px;
+  border: 1px solid rgba(200, 155, 60, 0.22);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.8);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.map-header {
+  padding: 10px 16px;
+  font-size: 13px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--lol-gold);
+  border-bottom: 1px solid rgba(200, 155, 60, 0.2);
+}
+
+.map-body {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  /* 确保容器有明确的尺寸 */
+  min-width: 0;
+  min-height: 0;
+}
+
+.leaflet-map-container {
+  width: 100%;
+  height: 100%;
+}
+
+/* Leaflet 自定义样式 */
+.leaflet-container {
+  background: #010a13;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  z-index: 1; /* 确保地图容器在底层 */
+}
+
+/* 确保地图控件在地图之上 */
+.map-body {
+  position: relative;
+  z-index: 0; /* 确保父容器有正确的层叠上下文 */
+}
+
+.leaflet-marker-custom {
+  background: transparent !important;
+  border: none !important;
+}
+
+.marker-wrapper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  /* 移除 transform，让 Leaflet 的 iconAnchor 控制定位 */
+}
+
+.marker-wrapper .marker-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--lol-blue);
+  box-shadow: 0 0 12px rgba(10, 200, 185, 0.9);
+  flex-shrink: 0;
+}
+
+.marker-wrapper .marker-dot--dark {
+  background: var(--lol-danger);
+  box-shadow: 0 0 12px rgba(196, 60, 60, 0.9);
+}
+
+.marker-wrapper .marker-label {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(9, 20, 40, 0.9), rgba(3, 7, 13, 0.9));
+  border: 1px solid rgba(200, 155, 60, 0.35);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.marker-wrapper .marker-player {
+  font-size: 11px;
+  color: var(--lol-gold-soft);
+}
+
+.marker-wrapper .marker-name {
+  font-size: 11px;
+  color: var(--lol-text-main);
+}
+
+/* 管理后台地图拾取器的样式 */
+.map-body--picker {
+  /* 确保宽高比 1:1 */
+  aspect-ratio: 1 / 1;
+  min-height: 600px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.map-body--dragging {
+  cursor: grabbing;
+}
+
+.map-inner {
+  /* 确保宽高比 1:1，尺寸由 JavaScript 动态设置 */
+  aspect-ratio: 1 / 1;
+  /* 尺寸由 JavaScript 动态设置，这里设置初始值 */
+  width: 100%;
+  height: 100%;
+  /* 确保不超过父容器 */
+  max-width: 100%;
+  max-height: 100%;
+  transform-origin: center center;
+  /* 背景图完全填充容器 */
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  position: relative;
+  /* 确保容器有明确的尺寸 */
+  flex-shrink: 0;
+}
+
+.map-marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.marker-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--lol-blue);
+  box-shadow: 0 0 12px rgba(10, 200, 185, 0.9);
+}
+
+.marker-dot--dark {
+  background: var(--lol-danger);
+  box-shadow: 0 0 12px rgba(196, 60, 60, 0.9);
+}
+
+.marker-label {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(9, 20, 40, 0.9), rgba(3, 7, 13, 0.9));
+  border: 1px solid rgba(200, 155, 60, 0.35);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.marker-player {
+  font-size: 11px;
+  color: var(--lol-gold-soft);
+}
+
+.marker-name {
+  font-size: 11px;
+}
+
+.map-footer {
+  padding: 8px 14px;
+  font-size: 11px;
+  color: var(--lol-text-sub);
+  border-top: 1px solid rgba(30, 40, 45, 0.9);
+  background: linear-gradient(180deg, #050c18, #020409);
+}
+
+.map-controls {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: rgba(3, 7, 13, 0.85);
+  border: 1px solid rgba(200, 155, 60, 0.4);
+  backdrop-filter: blur(8px);
+  z-index: 1000; /* 确保在地图图层之上 */
+  pointer-events: auto; /* 确保可以点击 */
+}
+
+.map-control-button {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(200, 155, 60, 0.6);
+  background: radial-gradient(circle at top, #1b2838 0, #050c18 70%);
+  color: var(--lol-text-main);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.map-control-button--secondary {
+  border-color: rgba(160, 155, 140, 0.6);
+}
+
+.map-control-button:hover {
+  border-color: var(--lol-gold);
+  box-shadow: 0 0 6px rgba(200, 155, 60, 0.5);
+}
+
+.map-zoom-indicator {
+  min-width: 40px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--lol-text-sub);
+}
+
+.detail-header {
+  padding: 14px 18px 8px;
+  border-bottom: 1px solid rgba(30, 40, 45, 0.9);
+}
+
+.detail-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  border: 1px solid transparent;
+}
+
+.detail-tag--highlight {
+  background: rgba(10, 200, 185, 0.08);
+  border-color: rgba(10, 200, 185, 0.6);
+  color: var(--lol-blue);
+}
+
+.detail-tag--dark {
+  background: rgba(196, 60, 60, 0.08);
+  border-color: rgba(196, 60, 60, 0.7);
+  color: var(--lol-danger);
+}
+
+.detail-title {
+  margin: 8px 0 4px;
+  font-size: 20px;
+}
+
+.detail-subtitle {
+  margin: 0;
+  font-size: 12px;
+  color: var(--lol-text-sub);
+}
+
+.detail-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px 18px 18px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.detail-info,
+.detail-video {
+  background: radial-gradient(circle at top, #0f1928 0, #050912 70%);
+  border-radius: 8px;
+  border: 1px solid rgba(30, 40, 45, 0.9);
+  padding: 10px 12px 12px;
+}
+
+.detail-info h3,
+.detail-video h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lol-gold);
+}
+
+.detail-text {
+  margin: 0;
+  font-size: 12px;
+  color: var(--lol-text-sub);
+}
+
+.match-info {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* 对战信息卡片 */
+.match-teams-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+  background: linear-gradient(135deg, rgba(15, 25, 40, 0.6) 0, rgba(5, 9, 18, 0.8) 100%);
+  border: 1px solid rgba(200, 155, 60, 0.3);
+  border-radius: 8px;
+  gap: 16px;
+}
+
+.match-team {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+}
+
+.match-team--red {
+  justify-content: flex-start;
+}
+
+.match-team--blue {
+  justify-content: flex-end;
+  flex-direction: row-reverse;
+}
+
+.team-logo-wrapper {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.team-logo-large {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 4px;
+}
+
+.team-logo-placeholder {
+  width: 100%;
+  height: 100%;
+  background: rgba(200, 155, 60, 0.1);
+  border: 1px dashed rgba(200, 155, 60, 0.3);
+  border-radius: 4px;
+}
+
+.team-info-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.team-name {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.team-name--red {
+  color: #ff6b6b;
+}
+
+.team-name--blue {
+  color: #4dabf7;
+}
+
+.team-score {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.match-team--red .team-score {
+  color: #ff6b6b;
+}
+
+.match-team--blue .team-score {
+  color: #4dabf7;
+}
+
+.match-vs {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 0 12px;
+}
+
+.vs-text {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--lol-gold);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.match-score {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.score-large {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.score-divider {
+  font-size: 16px;
+  color: var(--lol-text-sub);
+  font-weight: 600;
+}
+
+/* 对局详情 */
+.match-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+.match-detail-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: rgba(15, 25, 40, 0.4);
+  border: 1px solid rgba(30, 40, 45, 0.6);
+  border-radius: 6px;
+  transition: all 0.2s ease;
+}
+
+.match-detail-item:hover {
+  background: rgba(15, 25, 40, 0.6);
+  border-color: rgba(200, 155, 60, 0.4);
+}
+
+.match-detail-icon {
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.match-detail-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.match-detail-label {
+  font-size: 10px;
+  color: var(--lol-text-sub);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.match-detail-value {
+  font-size: 13px;
+  color: var(--lol-text-main);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.team-red {
+  color: #ff6b6b;
+  font-weight: 500;
+}
+
+.team-blue {
+  color: #4dabf7;
+  font-weight: 500;
+}
+
+.vs-divider {
+  color: var(--lol-text-sub);
+  margin: 0 4px;
+}
+
+.score-red {
+  color: #ff6b6b;
+  font-weight: 600;
+}
+
+.score-blue {
+  color: #4dabf7;
+  font-weight: 600;
+}
+
+.match-info-empty {
+  margin-top: 4px;
+}
+
+.detail-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+  vertical-align: middle;
+  margin-right: 6px;
+  border: 1px solid rgba(200, 155, 60, 0.3);
+}
+
+.team-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.team-logo {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  vertical-align: middle;
+}
+
+.video-placeholder {
+  margin-top: 4px;
+  min-height: 160px;
+  border-radius: 6px;
+  border: 1px dashed rgba(160, 155, 140, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  text-align: center;
+}
+
+.video-embed {
+  margin-top: 4px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.video-embed iframe {
+  width: 100%;
+  min-height: 220px;
+  border: none;
+}
+
+.detail-card--empty {
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.detail-empty-text {
+  font-size: 14px;
+  color: var(--lol-text-sub);
+}
+
+/* 时间轴样式 */
+.timeline-card {
+  width: 100%;
+  min-width: 0;
+  max-width: 280px;
+  display: flex;
+  flex-direction: column;
+}
+
+.timeline-header {
+  padding: 14px 18px;
+  border-bottom: 1px solid rgba(30, 40, 45, 0.9);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.timeline-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.timeline-toggle-btn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid rgba(200, 155, 60, 0.4);
+  background: radial-gradient(circle at top, #1b2838 0, #050c18 70%);
+  color: var(--lol-text-main);
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.timeline-toggle-btn:hover {
+  border-color: var(--lol-gold);
+  box-shadow: 0 0 6px rgba(200, 155, 60, 0.5);
+}
+
+.timeline-title {
+  margin: 0;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lol-gold);
+}
+
+.timeline-body {
+  padding: 12px 18px 18px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.detail-content-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Element Plus Timeline 自定义样式 */
+.timeline-body :deep(.el-timeline) {
+  padding-left: 0;
+}
+
+.timeline-body :deep(.el-timeline-item) {
+  padding-bottom: 16px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.timeline-body :deep(.el-timeline-item:hover) {
+  opacity: 0.8;
+}
+
+.timeline-body :deep(.el-timeline-item.timeline-item--active) {
+  opacity: 1;
+  background: rgba(200, 155, 60, 0.1);
+  border-left: 3px solid var(--lol-gold);
+  padding-left: 8px;
+  margin-left: -8px;
+  border-radius: 4px;
+}
+
+.timeline-body :deep(.el-timeline-item.timeline-item--active .el-timeline-item__node) {
+  box-shadow: 0 0 16px rgba(200, 155, 60, 0.8);
+  transform: scale(1.2);
+  border: 2px solid var(--lol-gold);
+}
+
+.timeline-content {
+  padding-left: 8px;
+}
+
+.timeline-item-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.timeline-item-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--lol-text-main);
+}
+
+.timeline-item-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border: 1px solid transparent;
+}
+
+.timeline-item-tag--highlight {
+  background: rgba(10, 200, 185, 0.08);
+  border-color: rgba(10, 200, 185, 0.6);
+  color: var(--lol-blue);
+}
+
+.timeline-item-tag--dark {
+  background: rgba(196, 60, 60, 0.08);
+  border-color: rgba(196, 60, 60, 0.7);
+  color: var(--lol-danger);
+}
+
+.timeline-item-meta {
+  font-size: 11px;
+  color: var(--lol-text-sub);
+  padding-left: 4px;
+}
+
+/* 标记高亮样式 */
+.marker-wrapper--active {
+  transform: scale(1.15);
+  z-index: 1000;
+  filter: drop-shadow(0 0 8px rgba(200, 155, 60, 0.8));
+}
+
+.marker-wrapper--active .marker-dot {
+  box-shadow: 0 0 24px rgba(200, 155, 60, 1), 0 0 40px rgba(200, 155, 60, 0.6) !important;
+  animation: pulse 1.5s ease-in-out infinite;
+  border: 2px solid var(--lol-gold);
+  transform: scale(1.2);
+}
+
+.marker-wrapper--active .marker-label {
+  background: linear-gradient(90deg, rgba(200, 155, 60, 0.2), rgba(200, 155, 60, 0.15)) !important;
+  border-color: var(--lol-gold) !important;
+  box-shadow: 0 0 12px rgba(200, 155, 60, 0.5);
+}
+
+@keyframes pulse {
+  0%, 100% {
+    box-shadow: 0 0 24px rgba(200, 155, 60, 1), 0 0 40px rgba(200, 155, 60, 0.6);
+  }
+  50% {
+    box-shadow: 0 0 32px rgba(200, 155, 60, 1), 0 0 50px rgba(200, 155, 60, 0.8);
+  }
+}
+
+/* ========== 管理后台样式 ========== */
+
+.admin-root {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  background: radial-gradient(circle at top, #0a323c 0, #010a13 55%, #000 100%);
+  color: var(--lol-text-main);
+}
+
+.admin-sidebar {
+  border-right: 1px solid rgba(200, 155, 60, 0.24);
+  background: linear-gradient(180deg, #050c12, #020409 70%);
+  padding: 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.admin-logo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.admin-logo-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1px solid var(--lol-gold);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  color: var(--lol-gold);
+}
+
+.admin-logo-text {
+  font-size: 14px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.admin-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.admin-menu-item {
+  display: flex;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 6px;
+  color: var(--lol-text-sub);
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.admin-menu-item--active,
+.admin-menu-item:hover {
+  color: var(--lol-text-main);
+  background: radial-gradient(circle at left, rgba(10, 200, 185, 0.18), transparent 60%);
+}
+
+.admin-back-link {
+  margin-top: auto;
+  font-size: 12px;
+  color: var(--lol-blue);
+  text-decoration: none;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(10, 200, 185, 0.06);
+}
+
+.admin-back-link:hover {
+  background: rgba(10, 200, 185, 0.16);
+}
+
+.admin-main {
+  padding: 18px 22px 24px;
+}
+
+.admin-header-title {
+  margin: 0;
+  font-size: 20px;
+}
+
+.admin-header-subtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--lol-text-sub);
+}
+
+.admin-login-root {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at top, #0a323c 0, #010a13 55%, #000 100%);
+}
+
+.admin-login-card {
+  width: 420px;
+  max-width: calc(100% - 32px);
+  background: radial-gradient(circle at top, #102133 0, #03070d 70%);
+  border-radius: 10px;
+  border: 1px solid rgba(200, 155, 60, 0.22);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.8);
+}
+
+.admin-login-header {
+  padding: 16px 18px 8px;
+  border-bottom: 1px solid rgba(30, 40, 45, 0.9);
+}
+
+.admin-login-body {
+  padding: 14px 18px 18px;
+}
+
+.admin-login-error {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--lol-danger);
+}
+
+.admin-content {
+  margin-top: 14px;
+}
+
+.admin-card {
+  background: radial-gradient(circle at top, #102133 0, #03070d 70%);
+  border-radius: 10px;
+  border: 1px solid rgba(200, 155, 60, 0.22);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.8);
+}
+
+.admin-card-header {
+  padding: 12px 16px 8px;
+  border-bottom: 1px solid rgba(30, 40, 45, 0.9);
+}
+
+.admin-card-header h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+.admin-card-header p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--lol-text-sub);
+}
+
+.admin-card-body {
+  padding: 12px 16px 16px;
+}
+
+.admin-card-placeholder {
+  margin: 0;
+  font-size: 13px;
+  color: var(--lol-text-sub);
+}
+
+/* 通用后台布局细节 */
+.admin-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
+  gap: 8px;
+}
+
+.admin-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.admin-list {
+  overflow: auto;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.admin-table th,
+.admin-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(30, 40, 45, 0.7);
+}
+
+.admin-table thead th {
+  text-align: left;
+  color: var(--lol-text-sub);
+  font-weight: 500;
+}
+
+.admin-form {
+  border-radius: 8px;
+  border: 1px solid rgba(30, 40, 45, 0.9);
+  background: radial-gradient(circle at top, #0f1928 0, #050912 70%);
+  padding: 10px 12px 12px;
+}
+
+.admin-form h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lol-gold);
+}
+
+.form-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.form-row label {
+  font-size: 11px;
+  color: var(--lol-text-sub);
+}
+
+.form-row input,
+.form-row select,
+.form-row textarea {
+  border-radius: 4px;
+  border: 1px solid rgba(160, 155, 140, 0.4);
+  background: #050c18;
+  color: var(--lol-text-main);
+  font-size: 12px;
+  padding: 4px 6px;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.form-hint {
+  font-size: 11px;
+  color: var(--lol-text-sub);
+  margin-top: 4px;
+}
+
+.admin-pagination {
+  margin-top: 8px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--lol-text-sub);
+}
+
+/* Element Plus 主题适配 */
+.admin-el-select :deep(.el-input__wrapper) {
+  background: linear-gradient(180deg, #0b1630, #050c18);
+  box-shadow: none;
+  border-radius: 4px;
+  border: 1px solid rgba(160, 155, 140, 0.4);
+  padding: 0 6px;
+}
+
+.admin-el-select :deep(.el-input__inner) {
+  color: var(--lol-text-main);
+  font-size: 12px;
+}
+
+.admin-el-select :deep(.el-input__wrapper.is-focus),
+.admin-el-select :deep(.el-input__wrapper.is-hovering) {
+  border-color: var(--lol-gold);
+  box-shadow: 0 0 0 1px rgba(200, 155, 60, 0.4);
+}
+
+.el-select-dropdown {
+  background: radial-gradient(circle at top, #102133 0, #03070d 70%);
+  border: 1px solid rgba(200, 155, 60, 0.25);
+}
+
+.el-select-dropdown__item {
+  color: var(--lol-text-main);
+  font-size: 12px;
+}
+
+.el-select-dropdown__item.hover,
+.el-select-dropdown__item.selected {
+  background: rgba(10, 200, 185, 0.12);
+  color: var(--lol-blue);
+}
+
+/* 管理后台弹窗 */
+.admin-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.admin-modal {
+  width: 520px;
+  max-width: calc(100% - 32px);
+  max-height: calc(100% - 32px);
+  background: radial-gradient(circle at top, #102133 0, #03070d 70%);
+  border-radius: 10px;
+  border: 1px solid rgba(200, 155, 60, 0.4);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.9);
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-modal--large {
+  width: 820px;
+}
+
+.admin-modal-header {
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(30, 40, 45, 0.9);
+}
+
+.admin-modal-header h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.admin-modal-body {
+  padding: 10px 14px 12px;
+  overflow: auto;
+}
+
+.admin-modal-footer {
+  padding: 8px 14px 10px;
+  border-top: 1px solid rgba(30, 40, 45, 0.9);
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+
+@media (max-width: 960px) {
+  .admin-root {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-sidebar {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .admin-menu {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .admin-main {
+    padding-top: 8px;
+  }
+}
+
+@media (max-width: 960px) {
+  .app-main {
+    grid-template-columns: 1fr;
+  }
+
+  .detail-body {
+    grid-template-columns: 1fr;
+  }
+
+  .app-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .nav-filters {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+}
+
+

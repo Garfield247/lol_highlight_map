@@ -1,0 +1,897 @@
+syntax = "v1"
+
+// ============================================
+// LOL 名/冥场面地图 - 后台管理 API
+// ============================================
+// 本文件定义了后台管理系统的所有接口，包括：
+// - 用户管理：管理员账号的增删改查、登录认证
+// - 赛区管理：LOL 各大赛区的信息管理
+// - 战队管理：各战队的创建、更新、删除
+// - 选手管理：选手信息维护，包括头像、编号等
+// - 赛事管理：各类赛事的创建和管理
+// - 对局管理：具体比赛对局的记录
+// - 名(冥)场面管理：名场面和冥场面的创建、编辑、删除
+// - 图片上传：支持头像和 Logo 的上传和裁切
+//
+// 所有接口统一使用 BaseResponse 作为响应结构
+// 接口路径统一前缀：/api/admin
+info (
+	title:   "LOL 名/冥场面地图 - 后台管理 API"
+	desc:    "覆盖赛区 / 战队 / 选手 / 赛事 / 对局 / 名(冥)场面 / 用户管理等后台能力"
+	version: "1.0"
+)
+
+// ============================================
+// 通用分页结构
+// ============================================
+// 通用分页请求参数
+// 所有列表查询接口均可使用此结构进行分页
+// @param page: 页码，从 1 开始，可选，默认为 1
+// @param size: 每页数量，可选，建议默认 20
+type PageReq {
+	page int64 `form:"page,optional"`
+	size int64 `form:"size,optional"`
+}
+
+// 通用分页结果
+// 包含在列表返回数据的 data 字段中
+// @param total: 总记录数，用于前端计算总页数
+type PageResult {
+	total int64 `json:"total"`
+}
+
+// ============================================
+// 用户管理模块
+// ============================================
+// 提供管理员账号的完整 CRUD 功能，支持身份权限管理
+// 用户列表项
+// 用于用户列表接口返回
+// @param id: 用户 ID（自增主键）
+// @param username: 用户名（登录账号）
+// @param identity: 身份标识，0=普通用户，1=管理员，2=超级管理员
+// @param disabled: 是否被禁用，true=已禁用，false=正常
+// @param avatar: 头像 URL，可选
+// @param phone: 手机号，可选
+// @param email: 邮箱，可选
+// @param created_at: 创建时间，格式：YYYY-MM-DD HH:mm:ss
+type AdminUserItem {
+	id         int64  `json:"id"`
+	username   string `json:"username"`
+	identity   int64  `json:"identity"` // 0 普通 / 1 管理员 / 2 超管
+	disabled   bool   `json:"disabled"` // 是否禁用
+	avatar     string `json:"avatar,optional"`
+	phone      string `json:"phone,optional"`
+	email      string `json:"email,optional"`
+	created_at string `json:"created_at"`
+}
+
+// 用户列表返回数据
+// 包含用户列表和分页信息
+type AdminUserListData {
+	items []AdminUserItem `json:"items"`
+	PageResult
+}
+
+// 创建用户请求
+// 用于创建新的管理员账号
+// @param username: 用户名（必填，唯一）
+// @param password: 密码（必填，后端会进行 bcrypt 加密存储）
+// @param identity: 身份标识（必填），0=普通用户，1=管理员，2=超级管理员
+// @param avatar: 头像 URL（可选）
+// @param phone: 手机号（可选）
+// @param email: 邮箱（可选）
+type AdminUserCreateReq {
+	username string `json:"username"`
+	password string `json:"password"`
+	identity int64  `json:"identity"` // 0 普通 / 1 管理员 / 2 超管
+	avatar   string `json:"avatar,optional"`
+	phone    string `json:"phone,optional"`
+	email    string `json:"email,optional"`
+}
+
+// 更新用户请求
+// 所有字段均为可选，只更新传入的字段
+// @param id: 用户 ID（必填）
+// @param avatar: 头像 URL（可选）
+// @param phone: 手机号（可选）
+// @param email: 邮箱（可选）
+// @param identity: 身份标识（可选），0=普通用户，1=管理员，2=超级管理员
+// @param disabled: 是否禁用（可选），使用指针类型以区分未传值和 false
+type AdminUserUpdateReq {
+	id       int64  `json:"id"`
+	avatar   string `json:"avatar,optional"`
+	phone    string `json:"phone,optional"`
+	email    string `json:"email,optional"`
+	identity int64  `json:"identity,optional"`
+	disabled *bool  `json:"disabled,optional"`
+}
+
+// ============================================
+// 赛区管理模块
+// ============================================
+// 管理 LOL 各大赛区信息，如 LPL、LCK、LEC 等
+// 赛区信息项
+// 用于赛区列表和详情返回
+// @param id: 赛区 ID（自增主键）
+// @param abbr: 赛区缩写（如 "LPL"、"LCK"），用于显示和标识
+// @param name: 赛区全称（如 "League of Legends Pro League"）
+// @param logo: 赛区 Logo 图片 URL（可选）
+// @param founded_at: 成立时间（可选），格式：YYYY-MM-DD
+// @param intro: 赛区简介（可选），支持多行文本
+type RegionItem {
+	id         int64  `json:"id"`
+	abbr       string `json:"abbr"` // 赛区缩写
+	name       string `json:"name"` // 全称
+	logo       string `json:"logo,optional"` // 图标
+	founded_at string `json:"founded_at,optional"` // 成立时间
+	intro      string `json:"intro,optional"` // 简介
+}
+
+// 赛区列表返回数据
+// 包含赛区列表和分页信息
+type RegionListData {
+	items []RegionItem `json:"items"`
+	PageResult
+}
+
+// 创建赛区请求
+// @param abbr: 赛区缩写（必填，唯一）
+// @param name: 赛区全称（必填）
+// @param logo: Logo 图片 URL（可选）
+// @param founded_at: 成立时间（可选），格式：YYYY-MM-DD
+// @param intro: 赛区简介（可选）
+type RegionCreateReq {
+	abbr       string `json:"abbr"`
+	name       string `json:"name"`
+	logo       string `json:"logo,optional"`
+	founded_at string `json:"founded_at,optional"`
+	intro      string `json:"intro,optional"`
+}
+
+// 更新赛区请求
+// 所有字段均为可选，只更新传入的字段
+// @param id: 赛区 ID（必填）
+// @param abbr: 赛区缩写（可选）
+// @param name: 赛区全称（可选）
+// @param logo: Logo 图片 URL（可选）
+// @param founded_at: 成立时间（可选）
+// @param intro: 赛区简介（可选）
+type RegionUpdateReq {
+	id         int64  `json:"id"`
+	abbr       string `json:"abbr,optional"`
+	name       string `json:"name,optional"`
+	logo       string `json:"logo,optional"`
+	founded_at string `json:"founded_at,optional"`
+	intro      string `json:"intro,optional"`
+}
+
+// ============================================
+// 战队管理模块
+// ============================================
+// 管理各战队信息，支持战队更名、重组等历史记录
+// 战队信息项
+// 用于战队列表和详情返回
+// @param id: 战队 ID（自增主键）
+// @param abbr: 战队缩写（如 "RNG"、"EDG"）
+// @param name: 战队全称（如 "Royal Never Give Up"）
+// @param logo: 战队 Logo 图片 URL（可选）
+// @param intro: 战队简介（可选）
+// @param region_id: 所属赛区 ID（必填，关联 regions 表）
+// @param founded_at: 成立时间（可选），格式：YYYY-MM-DD
+// @param disbanded_at: 解散时间（可选），格式：YYYY-MM-DD，用于记录已解散的战队
+// @param prev_team_id: 前身战队 ID（可选），用于记录战队重组历史
+type TeamItem {
+	id           int64  `json:"id"`
+	abbr         string `json:"abbr"`
+	name         string `json:"name"`
+	logo         string `json:"logo,optional"`
+	intro        string `json:"intro,optional"`
+	region_id    int64  `json:"region_id"`
+	founded_at   string `json:"founded_at,optional"`
+	disbanded_at string `json:"disbanded_at,optional"`
+	prev_team_id int64  `json:"prev_team_id,optional"`
+}
+
+// 战队列表返回数据
+// 包含战队列表和分页信息
+type TeamListData {
+	items []TeamItem `json:"items"`
+	PageResult
+}
+
+// 创建战队请求
+// @param abbr: 战队缩写（必填，唯一）
+// @param name: 战队全称（必填）
+// @param logo: Logo 图片 URL（可选）
+// @param intro: 战队简介（可选）
+// @param region_id: 所属赛区 ID（必填）
+// @param founded_at: 成立时间（可选）
+// @param disbanded_at: 解散时间（可选）
+// @param prev_team_id: 前身战队 ID（可选），用于记录战队重组
+type TeamCreateReq {
+	abbr         string `json:"abbr"`
+	name         string `json:"name"`
+	logo         string `json:"logo,optional"`
+	intro        string `json:"intro,optional"`
+	region_id    int64  `json:"region_id"`
+	founded_at   string `json:"founded_at,optional"`
+	disbanded_at string `json:"disbanded_at,optional"`
+	prev_team_id int64  `json:"prev_team_id,optional"`
+}
+
+// 更新战队请求
+// 所有字段均为可选，只更新传入的字段
+// @param id: 战队 ID（必填）
+// @param abbr: 战队缩写（可选）
+// @param name: 战队全称（可选）
+// @param logo: Logo 图片 URL（可选）
+// @param intro: 战队简介（可选）
+// @param region_id: 所属赛区 ID（可选）
+// @param founded_at: 成立时间（可选）
+// @param disbanded_at: 解散时间（可选）
+// @param prev_team_id: 前身战队 ID（可选）
+type TeamUpdateReq {
+	id           int64  `json:"id"`
+	abbr         string `json:"abbr,optional"`
+	name         string `json:"name,optional"`
+	logo         string `json:"logo,optional"`
+	intro        string `json:"intro,optional"`
+	region_id    int64  `json:"region_id,optional"`
+	founded_at   string `json:"founded_at,optional"`
+	disbanded_at string `json:"disbanded_at,optional"`
+	prev_team_id int64  `json:"prev_team_id,optional"`
+}
+
+// ============================================
+// 选手管理模块
+// ============================================
+// 管理选手信息，包括游戏 ID、真实姓名、头像等
+// 选手信息项
+// 用于选手列表和详情返回
+// @param id: 选手 ID（自增主键）
+// @param game_name: 选手游戏 ID（简称，如 "Uzi"、"Faker"），用于显示和搜索
+// @param real_name: 真实姓名（可选）
+// @param avatar: 正常头像 URL（可选）
+// @param funny_avatar: 恶搞头像 URL（可选），用于冥场面展示
+// @param number: 选手编号（可选），如队内编号
+// @param debut_at: 出道时间（可选），格式：YYYY-MM-DD
+// @param retire_at: 退役时间（可选），格式：YYYY-MM-DD，用于记录已退役选手
+type PlayerItem {
+	id           int64  `json:"id"`
+	game_name    string `json:"game_name"` // 选手简称
+	real_name    string `json:"real_name,optional"`
+	avatar       string `json:"avatar,optional"`
+	funny_avatar string `json:"funny_avatar,optional"` // 恶搞头像
+	number       string `json:"number,optional"` // 编号
+	debut_at     string `json:"debut_at,optional"` // 出道时间
+	retire_at    string `json:"retire_at,optional"` // 退役时间
+}
+
+// 选手列表返回数据
+// 包含选手列表和分页信息
+type PlayerListData {
+	items []PlayerItem `json:"items"`
+	PageResult
+}
+
+// 创建选手请求
+// @param game_name: 选手游戏 ID（必填，唯一）
+// @param real_name: 真实姓名（可选）
+// @param avatar: 正常头像 URL（可选）
+// @param funny_avatar: 恶搞头像 URL（可选）
+// @param number: 选手编号（可选）
+// @param debut_at: 出道时间（可选）
+// @param retire_at: 退役时间（可选）
+type PlayerCreateReq {
+	game_name    string `json:"game_name"`
+	real_name    string `json:"real_name,optional"`
+	avatar       string `json:"avatar,optional"`
+	funny_avatar string `json:"funny_avatar,optional"`
+	number       string `json:"number,optional"`
+	debut_at     string `json:"debut_at,optional"`
+	retire_at    string `json:"retire_at,optional"`
+}
+
+// 更新选手请求
+// 所有字段均为可选，只更新传入的字段
+// @param id: 选手 ID（必填）
+// @param game_name: 选手游戏 ID（可选）
+// @param real_name: 真实姓名（可选）
+// @param avatar: 正常头像 URL（可选）
+// @param funny_avatar: 恶搞头像 URL（可选）
+// @param number: 选手编号（可选）
+// @param debut_at: 出道时间（可选）
+// @param retire_at: 退役时间（可选）
+type PlayerUpdateReq {
+	id           int64  `json:"id"`
+	game_name    string `json:"game_name,optional"`
+	real_name    string `json:"real_name,optional"`
+	avatar       string `json:"avatar,optional"`
+	funny_avatar string `json:"funny_avatar,optional"`
+	number       string `json:"number,optional"`
+	debut_at     string `json:"debut_at,optional"`
+	retire_at    string `json:"retire_at,optional"`
+}
+
+// ============================================
+// 赛事管理模块
+// ============================================
+// 管理各类赛事信息，如 S 赛、MSI、各赛区联赛等
+// 赛事信息项
+// 用于赛事列表和详情返回
+// @param id: 赛事 ID（自增主键）
+// @param year: 赛事年份（必填），如 2023、2024
+// @param name: 赛事名称（必填），如 "2023 全球总决赛"、"2024 MSI"
+// @param event_type: 赛事类型（可选），如 "S赛"、"MSI"、"联赛"、"杯赛"
+// @param stage: 赛段（可选），如 "小组赛"、"淘汰赛"、"决赛"
+// @param intro: 赛事简介（可选）
+// @param start_at: 开始时间（可选），格式：YYYY-MM-DD
+// @param end_at: 结束时间（可选），格式：YYYY-MM-DD
+type EventItem {
+	id         int64  `json:"id"`
+	year       int64  `json:"year"`
+	name       string `json:"name"` // 赛事名称
+	event_type string `json:"event_type,optional"` // 赛事类型
+	stage      string `json:"stage,optional"` // 赛段
+	intro      string `json:"intro,optional"`
+	start_at   string `json:"start_at,optional"`
+	end_at     string `json:"end_at,optional"`
+}
+
+// 赛事列表返回数据
+// 包含赛事列表和分页信息
+type EventListData {
+	items []EventItem `json:"items"`
+	PageResult
+}
+
+// 创建赛事请求
+// @param year: 赛事年份（必填）
+// @param name: 赛事名称（必填）
+// @param event_type: 赛事类型（可选）
+// @param stage: 赛段（可选）
+// @param intro: 赛事简介（可选）
+// @param start_at: 开始时间（可选）
+// @param end_at: 结束时间（可选）
+type EventCreateReq {
+	year       int64  `json:"year"`
+	name       string `json:"name"`
+	event_type string `json:"event_type,optional"`
+	stage      string `json:"stage,optional"`
+	intro      string `json:"intro,optional"`
+	start_at   string `json:"start_at,optional"`
+	end_at     string `json:"end_at,optional"`
+}
+
+// 更新赛事请求
+// 所有字段均为可选，只更新传入的字段
+// @param id: 赛事 ID（必填）
+// @param year: 赛事年份（可选）
+// @param name: 赛事名称（可选）
+// @param event_type: 赛事类型（可选）
+// @param stage: 赛段（可选）
+// @param intro: 赛事简介（可选）
+// @param start_at: 开始时间（可选）
+// @param end_at: 结束时间（可选）
+type EventUpdateReq {
+	id         int64  `json:"id"`
+	year       int64  `json:"year,optional"`
+	name       string `json:"name,optional"`
+	event_type string `json:"event_type,optional"`
+	stage      string `json:"stage,optional"`
+	intro      string `json:"intro,optional"`
+	start_at   string `json:"start_at,optional"`
+	end_at     string `json:"end_at,optional"`
+}
+
+// ============================================
+// 对局管理模块
+// ============================================
+// 管理具体比赛对局信息，记录每局比赛的双方战队和比分
+// 对局信息项
+// 用于对局列表和详情返回
+// @param id: 对局 ID（自增主键）
+// @param event_id: 所属赛事 ID（必填，关联 events 表）
+// @param stage: 比赛阶段（可选），如 "小组赛"、"八强"、"半决赛"、"决赛"
+// @param bo: BO 几（可选），如 1=BO1，3=BO3，5=BO5
+// @param game_index: 第几局（必填），如 BO5 中的第 1、2、3 局
+// @param red_team_id: 红色方战队 ID（必填，关联 teams 表）
+// @param blue_team_id: 蓝色方战队 ID（必填，关联 teams 表）
+// @param red_score: 红色方得分（必填），通常为 0 或 1（该局是否获胜）
+// @param blue_score: 蓝色方得分（必填），通常为 0 或 1（该局是否获胜）
+// @param start_at: 对局开始时间（可选），格式：YYYY-MM-DD HH:mm:ss
+type MatchItem {
+	id           int64  `json:"id"`
+	event_id     int64  `json:"event_id"`
+	stage        string `json:"stage,optional"` // 阶段
+	bo           int64  `json:"bo,optional"` // BO 几
+	game_index   int64  `json:"game_index"` // 第几局
+	red_team_id  int64  `json:"red_team_id"`
+	blue_team_id int64  `json:"blue_team_id"`
+	red_score    int64  `json:"red_score"`
+	blue_score   int64  `json:"blue_score"`
+	start_at     string `json:"start_at,optional"` // 对局时间
+}
+
+// 对局列表返回数据
+// 包含对局列表和分页信息
+type MatchListData {
+	items []MatchItem `json:"items"`
+	PageResult
+}
+
+// 创建对局请求
+// @param event_id: 所属赛事 ID（必填）
+// @param stage: 比赛阶段（可选）
+// @param bo: BO 几（可选）
+// @param game_index: 第几局（必填）
+// @param red_team_id: 红色方战队 ID（必填）
+// @param blue_team_id: 蓝色方战队 ID（必填）
+// @param red_score: 红色方得分（必填），0 或 1
+// @param blue_score: 蓝色方得分（必填），0 或 1
+// @param start_at: 对局开始时间（可选）
+type MatchCreateReq {
+	event_id     int64  `json:"event_id"`
+	stage        string `json:"stage,optional"`
+	bo           int64  `json:"bo,optional"`
+	game_index   int64  `json:"game_index"`
+	red_team_id  int64  `json:"red_team_id"`
+	blue_team_id int64  `json:"blue_team_id"`
+	red_score    int64  `json:"red_score"`
+	blue_score   int64  `json:"blue_score"`
+	start_at     string `json:"start_at,optional"`
+}
+
+// 更新对局请求
+// 所有字段均为可选，只更新传入的字段
+// @param id: 对局 ID（必填）
+// @param event_id: 所属赛事 ID（可选）
+// @param stage: 比赛阶段（可选）
+// @param bo: BO 几（可选）
+// @param game_index: 第几局（可选）
+// @param red_team_id: 红色方战队 ID（可选）
+// @param blue_team_id: 蓝色方战队 ID（可选）
+// @param red_score: 红色方得分（可选）
+// @param blue_score: 蓝色方得分（可选）
+// @param start_at: 对局开始时间（可选）
+type MatchUpdateReq {
+	id           int64  `json:"id"`
+	event_id     int64  `json:"event_id,optional"`
+	stage        string `json:"stage,optional"`
+	bo           int64  `json:"bo,optional"`
+	game_index   int64  `json:"game_index,optional"`
+	red_team_id  int64  `json:"red_team_id,optional"`
+	blue_team_id int64  `json:"blue_team_id,optional"`
+	red_score    int64  `json:"red_score,optional"`
+	blue_score   int64  `json:"blue_score,optional"`
+	start_at     string `json:"start_at,optional"`
+}
+
+// ============================================
+// 名(冥)场面管理模块
+// ============================================
+// 核心功能模块，管理名场面和冥场面的创建、编辑、删除
+// 每个场面包含地图坐标、视频嵌入、描述等信息
+// 名(冥)场面信息项（后台管理用）
+// 用于后台管理界面的场面列表和详情返回
+// @param id: 场面 ID（自增主键）
+// @param name: 场面名称（必填），如 "Uzi 五杀"、"Faker 反杀"
+// @param type: 场面类型（必填），0=名场面，1=冥场面
+// @param event_id: 所属赛事 ID（必填，关联 events 表）
+// @param match_id: 所属对局 ID（必填，关联 matches 表）
+// @param player_id: 相关选手 ID（必填，关联 players 表）
+// @param map_x: 地图归一化 X 坐标（必填），范围 0.0~1.0，用于在地图上打点
+// @param map_y: 地图归一化 Y 坐标（必填），范围 0.0~1.0，用于在地图上打点
+// @param description: 场面描述（可选），详细介绍该场面的背景和内容
+// @param video_platform: 视频平台（可选），如 "bilibili"、"youtube"
+// @param video_embed: 视频标识（可选），B 站填写 BV 号（如 "BV1xx411c7mD"），前端会自动生成嵌入代码
+// @param start_second: 视频起始秒数（可选），用于 B 站精准空降，例如 35 表示从第 35 秒开始播放
+// @param visible: 是否可见（必填），0=隐藏（不显示在前台），1=可见（显示在前台）
+type HighlightItemAdmin {
+	id             int64   `json:"id"`
+	name           string  `json:"name"`
+	scene_type     int64   `json:"type"` // 0 名 / 1 冥
+	event_id       int64   `json:"event_id"`
+	match_id       int64   `json:"match_id"`
+	player_id      int64   `json:"player_id"`
+	map_x          float64 `json:"map_x"` // 归一化 X
+	map_y          float64 `json:"map_y"` // 归一化 Y
+	description    string  `json:"description,optional"`
+	video_platform string  `json:"video_platform,optional"`
+	video_embed    string  `json:"video_embed,optional"` // B 站 iframe 等
+	start_second   int64   `json:"start_second,optional"` // 起始秒数
+	visible        int64   `json:"visible"` // 0 隐藏 / 1 可见
+}
+
+// 名(冥)场面列表返回数据（后台管理用）
+// 包含场面列表和分页信息
+type HighlightAdminListData {
+	items []HighlightItemAdmin `json:"items"`
+	PageResult
+}
+
+// 创建名(冥)场面请求
+// @param name: 场面名称（必填）
+// @param type: 场面类型（必填），0=名场面，1=冥场面
+// @param event_id: 所属赛事 ID（必填）
+// @param match_id: 所属对局 ID（必填）
+// @param player_id: 相关选手 ID（必填）
+// @param map_x: 地图归一化 X 坐标（必填），0.0~1.0
+// @param map_y: 地图归一化 Y 坐标（必填），0.0~1.0
+// @param description: 场面描述（可选）
+// @param video_platform: 视频平台（可选）
+// @param video_embed: 视频标识（可选），B 站填写 BV 号（如 "BV1xx411c7mD"）
+// @param start_second: 视频起始秒数（可选），用于 B 站精准空降，例如 35 表示从第 35 秒开始播放
+// @param visible: 是否可见（必填），0=隐藏，1=可见
+type HighlightCreateReq {
+	name           string  `json:"name"`
+	scene_type     int64   `json:"type"`
+	event_id       int64   `json:"event_id"`
+	match_id       int64   `json:"match_id"`
+	player_id      int64   `json:"player_id"`
+	map_x          float64 `json:"map_x"`
+	map_y          float64 `json:"map_y"`
+	description    string  `json:"description,optional"`
+	video_platform string  `json:"video_platform,optional"`
+	video_embed    string  `json:"video_embed,optional"`
+	start_second   int64   `json:"start_second,optional"`
+	visible        int64   `json:"visible"`
+}
+
+// 更新名(冥)场面请求
+// 所有字段均为可选，只更新传入的字段
+// @param id: 场面 ID（必填）
+// @param name: 场面名称（可选）
+// @param type: 场面类型（可选），0=名场面，1=冥场面
+// @param event_id: 所属赛事 ID（可选）
+// @param match_id: 所属对局 ID（可选）
+// @param player_id: 相关选手 ID（可选）
+// @param map_x: 地图归一化 X 坐标（可选）
+// @param map_y: 地图归一化 Y 坐标（可选）
+// @param description: 场面描述（可选）
+// @param video_platform: 视频平台（可选）
+// @param video_embed: 视频标识（可选），B 站填写 BV 号（如 "BV1xx411c7mD"）
+// @param start_second: 视频起始秒数（可选），用于 B 站精准空降，例如 35 表示从第 35 秒开始播放
+// @param visible: 是否可见（可选），0=隐藏，1=可见
+type HighlightUpdateReq {
+	id             int64   `json:"id"`
+	name           string  `json:"name,optional"`
+	scene_type     int64   `json:"type,optional"`
+	event_id       int64   `json:"event_id,optional"`
+	match_id       int64   `json:"match_id,optional"`
+	player_id      int64   `json:"player_id,optional"`
+	map_x          float64 `json:"map_x,optional"`
+	map_y          float64 `json:"map_y,optional"`
+	description    string  `json:"description,optional"`
+	video_platform string  `json:"video_platform,optional"`
+	video_embed    string  `json:"video_embed,optional"`
+	start_second   int64   `json:"start_second,optional"`
+	visible        int64   `json:"visible,optional"`
+}
+
+// ============================================
+// 认证模块
+// ============================================
+// 管理员登录请求
+// 用于后台管理系统的登录认证
+// @param username: 用户名（必填）
+// @param password: 密码（必填，明文传输，后端进行验证）
+type AdminLoginReq {
+	username string `json:"username"`
+	password string `json:"password"`
+}
+
+// 管理员登录响应
+// 登录成功后返回 JWT Token，后续请求需要在 Header 中携带
+// @param token: JWT Token 字符串，格式：Bearer {token}
+type AdminLoginResp {
+	token string `json:"token"`
+}
+
+// ============================================
+// 图片上传模块
+// ============================================
+// 支持头像和 Logo 的上传，头像支持裁切功能
+// 图片上传请求
+// 使用 multipart/form-data 格式上传
+// @param image_type: 图片类型（必填），"avatar"=头像，"logo"=Logo
+// @param crop_x: 裁切起始 X 坐标（可选，仅头像类型有效）
+// @param crop_y: 裁切起始 Y 坐标（可选，仅头像类型有效）
+// @param crop_width: 裁切宽度（可选，仅头像类型有效）
+// @param crop_height: 裁切高度（可选，仅头像类型有效）
+// 注意：图片文件通过 form-data 的 "file" 字段上传
+type ImageUploadReq {
+	image_type  string  `form:"image_type"` // "avatar" 或 "logo"
+	crop_x      float64 `form:"crop_x,optional"` // 裁切起始X（仅头像）
+	crop_y      float64 `form:"crop_y,optional"` // 裁切起始Y（仅头像）
+	crop_width  float64 `form:"crop_width,optional"` // 裁切宽度（仅头像）
+	crop_height float64 `form:"crop_height,optional"` // 裁切高度（仅头像）
+}
+
+// 图片上传响应
+// @param url: 图片访问路径（必填），如 "/api/image/avatar_1234567890.png"
+// 前台可通过此路径访问上传的图片
+type ImageUploadResp {
+	url string `json:"url"` // 图片访问路径，如 /api/image/xxx.png
+}
+
+// ============================================
+// API 服务定义
+// ============================================
+// 后台管理 API 服务
+// 所有接口路径统一前缀：/api/admin
+@server (
+	prefix: /api/admin
+	group:  admin
+)
+service api {
+	// ============================================
+	// 认证接口
+	// ============================================
+	// 管理员登录
+	// 超管和管理员均可使用此接口登录
+	// 登录成功后返回 JWT Token，后续请求需在 Header 中携带：Authorization: Bearer {token}
+	// @route POST /api/admin/login
+	// @request AdminLoginReq
+	// @response BaseResponse (data 字段为 AdminLoginResp)
+	@handler AdminLogin
+	post /login (AdminLoginReq) returns (BaseResponse)
+
+	// ============================================
+	// 用户管理接口
+	// ============================================
+	// 获取用户列表
+	// 支持分页查询，返回所有管理员账号列表
+	// @route GET /api/admin/users
+	// @request PageReq (分页参数)
+	// @response BaseResponse (data 字段为 AdminUserListData)
+	@handler AdminUserList
+	get /users (PageReq) returns (BaseResponse)
+
+	// 创建用户
+	// 创建新的管理员账号，密码会自动进行 bcrypt 加密
+	// @route POST /api/admin/users
+	// @request AdminUserCreateReq
+	// @response BaseResponse
+	@handler AdminUserCreate
+	post /users (AdminUserCreateReq) returns (BaseResponse)
+
+	// 更新用户
+	// 更新用户信息，支持部分字段更新
+	// @route PUT /api/admin/users
+	// @request AdminUserUpdateReq
+	// @response BaseResponse
+	@handler AdminUserUpdate
+	put /users (AdminUserUpdateReq) returns (BaseResponse)
+
+	// 删除用户
+	// 根据用户 ID 删除管理员账号
+	// @route DELETE /api/admin/users/:id
+	// @path id: 用户 ID
+	// @response BaseResponse
+	@handler AdminUserDelete
+	delete /users/:id returns (BaseResponse)
+
+	// ============================================
+	// 赛区管理接口
+	// ============================================
+	// 获取赛区列表
+	// 支持分页查询，返回所有赛区信息
+	// @route GET /api/admin/regions
+	// @request PageReq
+	// @response BaseResponse (data 字段为 RegionListData)
+	@handler RegionList
+	get /regions (PageReq) returns (BaseResponse)
+
+	// 创建赛区
+	// 创建新的赛区信息
+	// @route POST /api/admin/regions
+	// @request RegionCreateReq
+	// @response BaseResponse
+	@handler RegionCreate
+	post /regions (RegionCreateReq) returns (BaseResponse)
+
+	// 更新赛区
+	// 更新赛区信息，支持部分字段更新
+	// @route PUT /api/admin/regions
+	// @request RegionUpdateReq
+	// @response BaseResponse
+	@handler RegionUpdate
+	put /regions (RegionUpdateReq) returns (BaseResponse)
+
+	// 删除赛区
+	// 根据赛区 ID 删除赛区信息
+	// @route DELETE /api/admin/regions/:id
+	// @path id: 赛区 ID
+	// @response BaseResponse
+	@handler RegionDelete
+	delete /regions/:id returns (BaseResponse)
+
+	// ============================================
+	// 战队管理接口
+	// ============================================
+	// 获取战队列表
+	// 支持分页查询，返回所有战队信息
+	// @route GET /api/admin/teams
+	// @request PageReq
+	// @response BaseResponse (data 字段为 TeamListData)
+	@handler TeamList
+	get /teams (PageReq) returns (BaseResponse)
+
+	// 创建战队
+	// 创建新的战队信息
+	// @route POST /api/admin/teams
+	// @request TeamCreateReq
+	// @response BaseResponse
+	@handler TeamCreate
+	post /teams (TeamCreateReq) returns (BaseResponse)
+
+	// 更新战队
+	// 更新战队信息，支持部分字段更新
+	// @route PUT /api/admin/teams
+	// @request TeamUpdateReq
+	// @response BaseResponse
+	@handler TeamUpdate
+	put /teams (TeamUpdateReq) returns (BaseResponse)
+
+	// 删除战队
+	// 根据战队 ID 删除战队信息
+	// @route DELETE /api/admin/teams/:id
+	// @path id: 战队 ID
+	// @response BaseResponse
+	@handler TeamDelete
+	delete /teams/:id returns (BaseResponse)
+
+	// ============================================
+	// 选手管理接口
+	// ============================================
+	// 获取选手列表
+	// 支持分页查询，返回所有选手信息
+	// @route GET /api/admin/players
+	// @request PageReq
+	// @response BaseResponse (data 字段为 PlayerListData)
+	@handler PlayerList
+	get /players (PageReq) returns (BaseResponse)
+
+	// 创建选手
+	// 创建新的选手信息
+	// @route POST /api/admin/players
+	// @request PlayerCreateReq
+	// @response BaseResponse
+	@handler PlayerCreate
+	post /players (PlayerCreateReq) returns (BaseResponse)
+
+	// 更新选手
+	// 更新选手信息，支持部分字段更新
+	// @route PUT /api/admin/players
+	// @request PlayerUpdateReq
+	// @response BaseResponse
+	@handler PlayerUpdate
+	put /players (PlayerUpdateReq) returns (BaseResponse)
+
+	// 删除选手
+	// 根据选手 ID 删除选手信息
+	// @route DELETE /api/admin/players/:id
+	// @path id: 选手 ID
+	// @response BaseResponse
+	@handler PlayerDelete
+	delete /players/:id returns (BaseResponse)
+
+	// ============================================
+	// 赛事管理接口
+	// ============================================
+	// 获取赛事列表
+	// 支持分页查询，返回所有赛事信息
+	// @route GET /api/admin/events
+	// @request PageReq
+	// @response BaseResponse (data 字段为 EventListData)
+	@handler EventList
+	get /events (PageReq) returns (BaseResponse)
+
+	// 创建赛事
+	// 创建新的赛事信息
+	// @route POST /api/admin/events
+	// @request EventCreateReq
+	// @response BaseResponse
+	@handler EventCreate
+	post /events (EventCreateReq) returns (BaseResponse)
+
+	// 更新赛事
+	// 更新赛事信息，支持部分字段更新
+	// @route PUT /api/admin/events
+	// @request EventUpdateReq
+	// @response BaseResponse
+	@handler EventUpdate
+	put /events (EventUpdateReq) returns (BaseResponse)
+
+	// 删除赛事
+	// 根据赛事 ID 删除赛事信息
+	// @route DELETE /api/admin/events/:id
+	// @path id: 赛事 ID
+	// @response BaseResponse
+	@handler EventDelete
+	delete /events/:id returns (BaseResponse)
+
+	// ============================================
+	// 对局管理接口
+	// ============================================
+	// 获取对局列表
+	// 支持分页查询，返回所有对局信息
+	// @route GET /api/admin/matches
+	// @request PageReq
+	// @response BaseResponse (data 字段为 MatchListData)
+	@handler MatchList
+	get /matches (PageReq) returns (BaseResponse)
+
+	// 创建对局
+	// 创建新的对局信息
+	// @route POST /api/admin/matches
+	// @request MatchCreateReq
+	// @response BaseResponse
+	@handler MatchCreate
+	post /matches (MatchCreateReq) returns (BaseResponse)
+
+	// 更新对局
+	// 更新对局信息，支持部分字段更新
+	// @route PUT /api/admin/matches
+	// @request MatchUpdateReq
+	// @response BaseResponse
+	@handler MatchUpdate
+	put /matches (MatchUpdateReq) returns (BaseResponse)
+
+	// 删除对局
+	// 根据对局 ID 删除对局信息
+	// @route DELETE /api/admin/matches/:id
+	// @path id: 对局 ID
+	// @response BaseResponse
+	@handler MatchDelete
+	delete /matches/:id returns (BaseResponse)
+
+	// ============================================
+	// 名(冥)场面管理接口
+	// ============================================
+	// 获取名(冥)场面列表
+	// 支持分页查询，返回所有场面信息（包括隐藏的）
+	// @route GET /api/admin/highlights
+	// @request PageReq
+	// @response BaseResponse (data 字段为 HighlightAdminListData)
+	@handler HighlightListAdmin
+	get /highlights (PageReq) returns (BaseResponse)
+
+	// 创建名(冥)场面
+	// 创建新的名场面或冥场面，需要指定地图坐标
+	// @route POST /api/admin/highlights
+	// @request HighlightCreateReq
+	// @response BaseResponse
+	@handler HighlightCreateAdmin
+	post /highlights (HighlightCreateReq) returns (BaseResponse)
+
+	// 更新名(冥)场面
+	// 更新场面信息，支持部分字段更新，可修改地图坐标
+	// @route PUT /api/admin/highlights
+	// @request HighlightUpdateReq
+	// @response BaseResponse
+	@handler HighlightUpdateAdmin
+	put /highlights (HighlightUpdateReq) returns (BaseResponse)
+
+	// 删除名(冥)场面
+	// 根据场面 ID 删除场面信息
+	// @route DELETE /api/admin/highlights/:id
+	// @path id: 场面 ID
+	// @response BaseResponse
+	@handler HighlightDeleteAdmin
+	delete /highlights/:id returns (BaseResponse)
+
+	// ============================================
+	// 图片上传接口
+	// ============================================
+	// 上传图片
+	// 支持上传头像和 Logo，头像支持裁切功能
+	// 使用 multipart/form-data 格式，文件字段名为 "file"
+	// @route POST /api/admin/upload/image
+	// @request ImageUploadReq (form-data)
+	// @response BaseResponse (data 字段为 ImageUploadResp)
+	@handler ImageUpload
+	post /upload/image (ImageUploadReq) returns (BaseResponse)
+}
+

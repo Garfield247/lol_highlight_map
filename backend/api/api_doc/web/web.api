@@ -1,0 +1,193 @@
+syntax = "v1"
+
+// ============================================
+// LOL 名/冥场面地图 - 前台 Web API
+// ============================================
+// 本文件定义了前台展示页面的所有接口，包括：
+// - 筛选条件获取：获取选手、赛事、年份等筛选选项
+// - 名/冥场面列表：根据筛选条件获取场面列表，用于地图打点
+// - 名/冥场面详情：获取单个场面的详细信息，包括视频嵌入
+// 所有接口统一使用 BaseResponse 作为响应结构
+// 接口路径统一前缀：/api/web
+// 注意：前台接口只返回 visible=1 的场面，隐藏的场面不会显示
+info (
+	title:   "LOL 名/冥场面地图 - 前台 Web API"
+	desc:    "提供前台展示页所需的筛选条件、名/冥场面列表及详情接口"
+	version: "1.0"
+)
+
+// ============================================
+// 前台 DTO 定义
+// ============================================
+// 筛选项 - 选手
+// 用于筛选条件接口返回，只包含必要信息
+// @param id: 选手 ID
+// @param game_name: 选手游戏 ID（简称），用于显示和筛选
+type WebPlayerItem {
+	id        int64  `json:"id"`
+	game_name string `json:"game_name"` // 选手简称（游戏ID）
+}
+
+// 筛选项 - 赛事
+// 用于筛选条件接口返回，只包含必要信息
+// @param id: 赛事 ID
+// @param name: 赛事名称，用于显示
+// @param year: 赛事年份，用于筛选和显示
+type WebEventItem {
+	id   int64  `json:"id"`
+	name string `json:"name"`
+	year int64  `json:"year"`
+}
+
+// 筛选条件返回数据
+// 包含所有可用的筛选选项，用于前台顶部筛选栏
+// @param players: 选手列表，包含所有有场面的选手
+// @param events: 赛事列表，包含所有有场面的赛事
+// @param years: 年份列表，包含所有有场面的年份（去重排序）
+type WebFilterData {
+	players []WebPlayerItem `json:"players"`
+	events  []WebEventItem  `json:"events"`
+	years   []int64         `json:"years"`
+}
+
+// 名/冥场面列表项
+// 用于地图打点，只包含必要信息以提升性能
+// @param id: 场面 ID
+// @param name: 场面名称，用于地图标记显示
+// @param player_name: 选手简称，用于显示和筛选
+// @param year: 年份，用于显示和筛选
+// @param event_name: 赛事名称，用于显示
+// @param type: 场面类型，0=名场面，1=冥场面，用于区分显示样式
+// @param map_x: 地图归一化 X 坐标（0.0~1.0），用于地图定位
+// @param map_y: 地图归一化 Y 坐标（0.0~1.0），用于地图定位
+type HighlightListItem {
+	id          int64   `json:"id"`
+	name        string  `json:"name"` // 场面名称
+	player_name string  `json:"player_name"` // 选手简称
+	year        int64   `json:"year"` // 年份
+	event_name  string  `json:"event_name"` // 赛事名称
+	scene_type  int64   `json:"type"` // 0 名场面 / 1 冥场面
+	map_x       float64 `json:"map_x"` // 地图归一化坐标 X (0~1)
+	map_y       float64 `json:"map_y"` // 地图归一化坐标 Y (0~1)
+}
+
+// 名/冥场面详情
+// 用于右侧详情面板展示，包含完整信息
+// @param id: 场面 ID
+// @param name: 场面名称
+// @param player_name: 选手简称
+// @param year: 年份
+// @param event_name: 赛事名称
+// @param type: 场面类型，0=名场面，1=冥场面
+// @param map_x: 地图归一化 X 坐标（0.0~1.0）
+// @param map_y: 地图归一化 Y 坐标（0.0~1.0）
+// @param event_id: 赛事 ID（可选），用于关联跳转
+// @param match_id: 对局 ID（可选），用于关联跳转
+// @param description: 场面描述（可选），详细介绍该场面
+// @param video_platform: 视频平台（可选），如 "bilibili"
+// @param video_embed: 视频标识（可选），B 站填写 BV 号（如 "BV1xx411c7mD"），前端会自动生成嵌入代码
+// @param player_id: 选手 ID（可选），用于关联跳转
+// @param player_avatar: 选手头像（可选），用于详情展示
+// @param match_stage: 对局阶段（可选），如 "小组赛"、"淘汰赛"
+// @param match_bo: 对局 BO 数（可选），如 3、5
+// @param match_game_index: 对局局数（可选），如 1、2、3
+// @param red_team_name: 红队名称（可选），用于对战信息展示
+// @param blue_team_name: 蓝队名称（可选），用于对战信息展示
+// @param red_team_logo: 红队 Logo（可选），用于对战信息展示
+// @param blue_team_logo: 蓝队 Logo（可选），用于对战信息展示
+// @param red_score: 红队比分（可选），用于对战信息展示
+// @param blue_score: 蓝队比分（可选），用于对战信息展示
+// @param match_start_at: 对局开始时间（可选），格式 "YYYY-MM-DD HH:mm:ss"
+// @param start_second: 视频起始秒数（可选），用于 B 站精准空降，例如 35 表示从第 35 秒开始播放
+type HighlightDetail {
+	id               int64   `json:"id"`
+	name             string  `json:"name"`
+	player_name      string  `json:"player_name"`
+	year             int64   `json:"year"`
+	event_name       string  `json:"event_name"`
+	scene_type       int64   `json:"type"` // 0 名场面 / 1 冥场面
+	map_x            float64 `json:"map_x"` // 地图归一化坐标 X (0~1)
+	map_y            float64 `json:"map_y"` // 地图归一化坐标 Y (0~1)
+	event_id         int64   `json:"event_id,optional"` // 赛事 ID
+	match_id         int64   `json:"match_id,optional"` // 对局 ID
+	description      string  `json:"description,optional"` // 场面介绍
+	video_platform   string  `json:"video_platform,optional"` // 视频平台
+	video_embed      string  `json:"video_embed,optional"` // B 站 iframe 等嵌入代码
+	player_id        int64   `json:"player_id,optional"` // 选手 ID
+	player_avatar    string  `json:"player_avatar,optional"` // 选手头像
+	match_stage      string  `json:"match_stage,optional"` // 对局阶段
+	match_bo         int64   `json:"match_bo,optional"` // 对局 BO 数
+	match_game_index int64   `json:"match_game_index,optional"` // 对局局数
+	red_team_name    string  `json:"red_team_name,optional"` // 红队名称
+	blue_team_name   string  `json:"blue_team_name,optional"` // 蓝队名称
+	red_team_logo    string  `json:"red_team_logo,optional"` // 红队 Logo
+	blue_team_logo   string  `json:"blue_team_logo,optional"` // 蓝队 Logo
+	red_score        int64   `json:"red_score,optional"` // 红队比分
+	blue_score       int64   `json:"blue_score,optional"` // 蓝队比分
+	match_start_at   string  `json:"match_start_at,optional"` // 对局开始时间
+	start_second     int64   `json:"start_second,optional"` // 视频起始秒数
+}
+
+// 名/冥场面列表返回数据
+// 包含符合条件的场面列表（只返回 visible=1 的场面）
+type HighlightListData {
+	items []HighlightListItem `json:"items"`
+}
+
+// ============================================
+// Request 定义
+// ============================================
+// 名/冥场面列表查询请求
+// 支持多条件组合筛选，所有参数均为可选
+// @param playerName: 选手简称（可选），精确匹配，如 "Uzi"、"Faker"
+// @param year: 年份（可选），精确匹配，如 2023、2024
+// @param eventId: 赛事 ID（可选），精确匹配
+// @param type: 场面类型（可选），0=只返回名场面，1=只返回冥场面，不传=返回全部
+// 注意：所有筛选条件为 AND 关系，即同时满足所有传入的条件
+type HighlightListReq {
+	playerName *string `form:"playerName,optional"` // 选手简称
+	year       *int64  `form:"year,optional"` // 年份
+	eventId    *int64  `form:"eventId,optional"` // 赛事ID
+	scene_type *int64  `form:"type,optional"` // 0 名场面 / 1 冥场面
+}
+
+// ============================================
+// API 服务定义
+// ============================================
+// 前台 Web API 服务
+// 所有接口路径统一前缀：/api/web
+@server (
+	prefix: /api/web
+	group:  web
+)
+service api {
+	// 获取顶部筛选项
+	// 返回所有可用的筛选条件，包括：
+	// - 所有有场面的选手列表
+	// - 所有有场面的赛事列表
+	// - 所有有场面的年份列表（去重排序）
+	// 用于前台顶部筛选栏的初始化
+	// @route GET /api/web/filters
+	// @response BaseResponse (data 字段为 WebFilterData)
+	@handler GetWebFilters
+	get /filters returns (BaseResponse)
+
+	// 获取名/冥场面列表
+	// 根据筛选条件获取场面列表，用于地图打点
+	// 只返回 visible=1 的场面
+	// @route GET /api/web/highlights
+	// @request HighlightListReq (查询参数)
+	// @response BaseResponse (data 字段为 HighlightListData)
+	@handler GetWebHighlights
+	get /highlights (HighlightListReq) returns (BaseResponse)
+
+	// 获取名/冥场面详情
+	// 获取单个场面的完整信息，用于右侧详情面板展示
+	// 包含视频嵌入代码，用于播放视频
+	// @route GET /api/web/highlight/:id
+	// @path id: 场面 ID
+	// @response BaseResponse (data 字段为 HighlightDetail)
+	@handler GetWebHighlightDetail
+	get /highlight/:id returns (BaseResponse)
+}
+

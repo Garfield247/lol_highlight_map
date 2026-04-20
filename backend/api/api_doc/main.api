@@ -1,0 +1,46 @@
+syntax = "v1"
+
+// ============================================
+// LOL 名/冥场面地图 - API 主入口文件
+// ============================================
+// 本文件作为 goctl 代码生成的入口，通过 import 聚合以下子模块：
+// - web.api: 前台展示页接口（/api/web/...）
+// - admin.api: 后台管理接口（/api/admin/...）
+//
+// 使用方式：
+//   执行 `make build-api` 或 `goctl api go --api ./api/api_doc/main.api --dir ./api --style go_zero`
+//   会自动生成完整的项目骨架代码
+//
+// 注意事项：
+// - 本文件定义的公共类型会被所有子模块共享
+// - 修改 API 定义后需要重新执行 build-api 生成代码
+// - 手动编写的业务逻辑代码（logic 层）不会被覆盖（标记为 "Safe to edit"）
+// - 自动生成的文件（types.go, routes.go）会被覆盖（标记为 "DO NOT EDIT"）
+// ============================================
+// 公共类型定义（供 web/admin 共用）
+// ============================================
+// 统一响应结构
+// 所有接口统一使用此结构返回，保证响应格式一致性
+// code: 响应码，0 表示成功，非 0 表示失败
+// msg: 响应消息，成功时通常为 "ok"，失败时包含错误信息
+// data: 响应数据，类型根据具体接口而定，可选字段
+type BaseResponse {
+	code int32       `json:"code"`
+	msg  string      `json:"msg"`
+	data interface{} `json:"data,optional"`
+}
+
+// 路径参数请求结构
+// 用于 DELETE /:id 等需要从 URL 路径获取参数的接口
+// id: 资源 ID，从 URL 路径中提取（如 /api/admin/users/:id）
+type IdPathReq {
+	id string `path:"id"`
+}
+
+// ============================================
+// 子模块导入
+// ============================================
+// 前台展示页 API 定义
+import "web/web.api"
+// 后台管理 API 定义
+import "admin/admin.api"
